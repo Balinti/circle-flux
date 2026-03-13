@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Circle Flux - Free HTML5 Game</title>
+  <meta name="description" content="Play Circle Flux - Swipe to rotate orbiting circles and maintain combo streaks by hitting precise alignment windows.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0a0a1a">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Circle Flux - Free HTML5 Game">
+  <meta property="og:description" content="Play Circle Flux - Swipe to rotate orbiting circles and maintain combo streaks by hitting precise alignment windows.">
+  <meta property="og:url" content="https://balinti.github.io/circle-flux/">
+  <meta property="og:image" content="https://balinti.github.io/circle-flux/og-image.png">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Circle Flux - Free HTML5 Game">
+  <meta name="twitter:description" content="Play Circle Flux - Swipe to rotate orbiting circles and maintain combo streaks by hitting precise alignment windows.">
+  <meta name="twitter:image" content="https://balinti.github.io/circle-flux/og-image.png">
+
+  <!-- AdSense -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4099346100621490" crossorigin="anonymous"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #0a0a1a;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #container {
+      position: relative;
+      width: min(420px, 100vw);
+      height: min(750px, 100vh);
+      overflow: hidden;
+      border-radius: 16px;
+      background: #0a0a1a;
+      box-shadow: 0 0 60px rgba(100,80,255,0.3);
+    }
+    #gameCanvas {
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: block;
+    }
+    #ui {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    #scoreArea {
+      margin-top: 28px;
+      text-align: center;
+    }
+    #scoreVal {
+      font-size: 52px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 20px rgba(150,120,255,0.8);
+      line-height: 1;
+      letter-spacing: -2px;
+      transition: transform 0.1s;
+    }
+    #comboVal {
+      font-size: 16px;
+      color: rgba(255,255,255,0.7);
+      margin-top: 4px;
+      letter-spacing: 1px;
+      min-height: 22px;
+    }
+    #heartsArea {
+      position: absolute; top: 28px; right: 20px;
+      display: flex; gap: 6px;
+    }
+    .heart { font-size: 22px; transition: transform 0.15s; }
+    #ruleArea {
+      position: absolute; bottom: 120px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    #ruleLabel {
+      font-size: 13px;
+      color: rgba(255,220,100,0.9);
+      background: rgba(0,0,0,0.4);
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,220,100,0.3);
+      letter-spacing: 1px;
+      white-space: nowrap;
+      min-height: 26px;
+    }
+    #overlay {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: rgba(10,10,26,0.92);
+      transition: opacity 0.3s;
+      pointer-events: all;
+    }
+    #overlay.hidden { display: none; }
+    #overlayTitle {
+      font-size: 48px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 30px rgba(150,120,255,0.9);
+      margin-bottom: 8px;
+      letter-spacing: -2px;
+    }
+    #overlaySubtitle {
+      font-size: 16px;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 40px;
+      text-align: center;
+      line-height: 1.5;
+      max-width: 280px;
+    }
+    #overlayScore {
+      font-size: 80px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 40px rgba(150,120,255,0.9);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+    #overlayBest {
+      font-size: 18px;
+      color: rgba(255,220,100,0.9);
+      margin-bottom: 40px;
+    }
+    #overlayBtn {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #6a3fff, #9b3fff);
+      border: none;
+      border-radius: 50px;
+      padding: 16px 56px;
+      cursor: pointer;
+      pointer-events: all;
+      box-shadow: 0 8px 32px rgba(100,60,255,0.4);
+      transition: transform 0.1s, box-shadow 0.1s;
+      letter-spacing: 1px;
+    }
+    #overlayBtn:active { transform: scale(0.96); box-shadow: 0 4px 16px rgba(100,60,255,0.3); }
+    #feedbackText {
+      position: absolute;
+      top: 45%;
+      left: 50%;
+      transform: translateX(-50%) translateY(-50%);
+      font-size: 28px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 20px currentColor;
+      pointer-events: none;
+      opacity: 0;
+      white-space: nowrap;
+      letter-spacing: 2px;
+    }
+  </style>
+</head>
+<body>
+<div id="container">
+  <canvas id="gameCanvas"></canvas>
+  <div id="ui">
+    <div id="scoreArea">
+      <div id="scoreVal">0</div>
+      <div id="comboVal"></div>
+    </div>
+    <div id="heartsArea"></div>
+    <div id="ruleArea">
+      <div id="ruleLabel"></div>
+    </div>
+  </div>
+  <div id="feedbackText"></div>
+  <div id="overlay">
+    <div id="overlayTitle">CIRCLE FLUX</div>
+    <div id="overlaySubtitle">Tap to snap the ring.<br>Keep the orbiter inside the gates!</div>
+    <div id="overlayScore" style="display:none"></div>
+    <div id="overlayBest" style="display:none"></div>
+    <button id="overlayBtn">TAP TO START</button>
+  </div>
+</div>
+
+<script>
+(function() {
+'use strict';
+
+// ─── Constants ───────────────────────────────────────────────────────────────
+const LS_KEY = 'circleFlux_highScore';
+const TAU = Math.PI * 2;
+const CHECKPOINT_ANGLE = -Math.PI / 2; // top of ring
+const SNAP_ANGLES = [60, 60, 45, 45, 30]; // degrees, index by tier
+const GATE_CONFIGS = [
+  { count: 4, halfWidth: 38 }, // tier 0
+  { count: 3, halfWidth: 32 }, // tier 1
+  { count: 3, halfWidth: 27 }, // tier 2
+  { count: 2, halfWidth: 23 }, // tier 3
+  { count: 2, halfWidth: 18 }, // tier 4
+];
+const ORBIT_SPEEDS = [0.9, 1.1, 1.3, 1.55, 1.85]; // deg/frame, by tier
+const AUTO_SPIN_SPEEDS = [20, 25, 30, 38, 48];    // deg/s for ring auto-rotation
+
+// ─── DOM ─────────────────────────────────────────────────────────────────────
+const canvas  = document.getElementById('gameCanvas');
+const ctx     = canvas.getContext('2d');
+const container = document.getElementById('container');
+const scoreVal  = document.getElementById('scoreVal');
+const comboVal  = document.getElementById('comboVal');
+const heartsArea= document.getElementById('heartsArea');
+const ruleLabel = document.getElementById('ruleLabel');
+const overlay   = document.getElementById('overlay');
+const overlayTitle = document.getElementById('overlayTitle');
+const overlaySubtitle = document.getElementById('overlaySubtitle');
+const overlayScore = document.getElementById('overlayScore');
+const overlayBest  = document.getElementById('overlayBest');
+const overlayBtn   = document.getElementById('overlayBtn');
+const feedbackText = document.getElementById('feedbackText');
+
+// ─── State ───────────────────────────────────────────────────────────────────
+let W, H, cx, cy, ringR, dpr;
+let state = 'start'; // start | playing | gameover
+let score, best, combo, multiplier, hearts;
+let ringAngle;       // ring rotation (rad)
+let orbitAngle;      // orbiter position on ring (rad), 0 = right
+let autoSpinDir;     // +1 or -1
+let tier;
+let bgHue;
+
+// Gates: array of { center (rad, in ring-local space), halfWidth (rad), cracked, movingPhase }
+let gates;
+let snapAngle;       // current snap step in rad
+
+// Particles
+let particles = [];
+
+// Screen shake
+let shakeAmt = 0, shakeDec = 0.85;
+let shakeDX = 0, shakeDY = 0;
+
+// Checkpoint arm
+let checkpointArmed = true;
+let lastOrbitAngle = 0;
+
+// Rule system
+const RULES = ['double','craze','reverse','magnet','moving'];
+let activeRule = null;        // currently running
+let nextRule   = null;        // queued for next checkpoint
+let ruleCountdown = 0;        // beats until apply next rule
+let ruleDuration  = 0;        // beats remaining for active rule
+let reverseBeatsLeft = 0;
+let magnetActive = false;
+let doubleHitNeeded = false;  // for double checkpoint rule
+let doubleHitDone   = false;
+
+// Danger flash
+let dangerFlash = 0;
+
+// Hue cycling
+let globalHue = 200;
+
+// Moving gate state
+let movingGateIdx = -1;
+let movingGatePhase = 0;
+
+// ─── Init / Resize ───────────────────────────────────────────────────────────
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W = container.clientWidth;
+  H = container.clientHeight;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cx = W / 2;
+  cy = H / 2;
+  ringR = Math.min(W, H) * 0.34;
+}
+
+window.addEventListener('resize', resize);
+resize();
+
+// ─── High Score ──────────────────────────────────────────────────────────────
+function loadBest() {
+  try { return parseInt(localStorage.getItem(LS_KEY)) || 0; } catch(e) { return 0; }
+}
+function saveBest(v) {
+  try { localStorage.setItem(LS_KEY, v); } catch(e) {}
+}
+
+// ─── Input ───────────────────────────────────────────────────────────────────
+function onInput(e) {
+  e.preventDefault();
+  if (state === 'start') { startGame(); return; }
+  if (state === 'gameover') { startGame(); return; }
+  if (state === 'playing') { doSnap(); }
+}
+
+container.addEventListener('pointerdown', onInput);
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'Enter') onInput(e);
+});
+overlayBtn.addEventListener('pointerdown', e => { e.stopPropagation(); onInput(e); });
+
+// ─── Game Start ───────────────────────────────────────────────────────────────
+function startGame() {
+  score = 0; combo = 0; multiplier = 1; hearts = 3;
+  ringAngle = 0;
+  orbitAngle = 0;
+  autoSpinDir = 1;
+  tier = 0;
+  bgHue = 200;
+  globalHue = 200;
+  dangerFlash = 0;
+  shakeAmt = 0;
+  particles = [];
+  checkpointArmed = true;
+  lastOrbitAngle = 0;
+  activeRule = null; nextRule = null;
+  ruleCountdown = 5; ruleDuration = 0;
+  reverseBeatsLeft = 0; magnetActive = false;
+  doubleHitNeeded = false; doubleHitDone = false;
+  movingGateIdx = -1; movingGatePhase = 0;
+
+  buildGates();
+  updateHeartsUI();
+  updateScoreUI();
+  updateRuleUI();
+
+  overlay.classList.add('hidden');
+  state = 'playing';
+  lastTime = null;
+  requestAnimationFrame(loop);
+}
+
+function buildGates() {
+  tier = getTier();
+  const cfg = GATE_CONFIGS[Math.min(tier, GATE_CONFIGS.length - 1)];
+  const count = cfg.count;
+  const hw = (cfg.halfWidth * Math.PI / 180);
+  gates = [];
+  const step = TAU / count;
+  const offset = Math.random() * TAU;
+  for (let i = 0; i < count; i++) {
+    gates.push({
+      center: offset + i * step,
+      halfWidth: hw,
+      cracked: false,
+      crackedUsed: false,
+    });
+  }
+  snapAngle = (SNAP_ANGLES[Math.min(tier, SNAP_ANGLES.length - 1)] * Math.PI / 180);
+
+  // Pick moving gate if rule is active
+  if (activeRule === 'moving') {
+    movingGateIdx = Math.floor(Math.random() * gates.length);
+    movingGatePhase = 0;
+  } else {
+    movingGateIdx = -1;
+  }
+}
+
+function getTier() {
+  if (score >= 50) return 4;
+  if (score >= 31) return 3;
+  if (score >= 16) return 2;
+  if (score >= 6)  return 1;
+  return 0;
+}
+
+// ─── Snap ────────────────────────────────────────────────────────────────────
+function doSnap() {
+  ringAngle = normalizeAngle(ringAngle + snapAngle * autoSpinDir * -1);
+  // small pulse on snap
+  spawnParticles(cx + Math.cos(CHECKPOINT_ANGLE) * ringR, cy + Math.sin(CHECKPOINT_ANGLE) * ringR, 4, '#aaaaff', 2);
+}
+
+// ─── Checkpoint Logic ─────────────────────────────────────────────────────────
+function checkCheckpoint(dt) {
+  const speed = ORBIT_SPEEDS[Math.min(tier, ORBIT_SPEEDS.length - 1)] * Math.PI / 180;
+  const orbitSpeed = speed * dt * 60 / 1000; // rad per frame at 60fps
+  orbitAngle = normalizeAngle(orbitAngle + orbitSpeed);
+
+  // Detect crossing checkpoint angle (top = -PI/2 = 270 deg from 0)
+  const checkDeg = 270; // in 0-360
+  const prevDeg = (lastOrbitAngle * 180 / Math.PI + 360) % 360;
+  const currDeg = (orbitAngle * 180 / Math.PI + 360) % 360;
+
+  let crossed = false;
+  if (prevDeg < currDeg) {
+    crossed = (prevDeg < checkDeg && checkDeg <= currDeg);
+  } else {
+    // wrapped around 360->0
+    crossed = (prevDeg < checkDeg || checkDeg <= currDeg);
+  }
+
+  if (crossed && checkpointArmed) {
+    checkpointArmed = false;
+    resolveCheckpoint();
+  }
+  if (!crossed && !checkpointArmed) {
+    // re-arm after passing by some margin
+    const diff = Math.abs(angleDiff(orbitAngle, CHECKPOINT_ANGLE + Math.PI * 2));
+    if (diff > 0.2) checkpointArmed = true;
+  }
+  lastOrbitAngle = orbitAngle;
+}
+
+function resolveCheckpoint() {
+  // orbiter world angle = orbitAngle (absolute on canvas)
+  // ring local angle of orbiter = orbitAngle - ringAngle
+  const localAngle = normalizeAngle(orbitAngle - ringAngle);
+
+  // update moving gate
+  if (movingGateIdx >= 0 && movingGateIdx < gates.length) {
+    gates[movingGateIdx].center = normalizeAngle(gates[movingGateIdx].center + movingGatePhase);
+  }
+
+  // find which gate we're in
+  let inGate = null;
+  let bestDist = Infinity;
+  for (const g of gates) {
+    if (g.crackedUsed) continue;
+    const hw = g.halfWidth;
+    const d = Math.abs(angleDiff(localAngle, g.center));
+    if (d < hw) {
+      if (d < bestDist) { bestDist = d; inGate = g; }
+    }
+  }
+
+  // Magnet: near-miss becomes graze
+  if (!inGate && magnetActive) {
+    for (const g of gates) {
+      if (g.crackedUsed) continue;
+      const d = Math.abs(angleDiff(localAngle, g.center));
+      if (d < g.halfWidth * 1.6) {
+        inGate = g; bestDist = d;
+        break;
+      }
+    }
+  }
+
+  if (inGate) {
+    // ── HIT ──
+    const relDist = bestDist / inGate.halfWidth; // 0 = center, 1 = edge
+    const isGraze = relDist > 0.72;
+    const isPerfect = relDist < 0.25;
+
+    if (activeRule === 'double' && doubleHitNeeded && !doubleHitDone) {
+      doubleHitDone = true;
+      showFeedback('FIRST HIT!', '#aaff88');
+      spawnParticles(cx, cy, 12, '#aaff88', 4);
+      return; // need second hit
+    }
+
+    combo++;
+    multiplier = Math.min(1 + Math.floor(combo / 3), 8);
+    const pts = isPerfect ? 3 * multiplier : (isGraze ? 1 : 2) * multiplier;
+    score += pts;
+
+    if (inGate.cracked) {
+      inGate.crackedUsed = true;
+    }
+
+    // UI
+    updateScoreUI();
+    advanceRule();
+
+    // Effects
+    if (isPerfect) {
+      showFeedback('PERFECT!', '#ffff44');
+      spawnParticles(cx, cy, 30, `hsl(${globalHue+30},100%,70%)`, 6);
+      triggerPerfectPulse();
+      shakeAmt = 3;
+    } else if (isGraze) {
+      showFeedback('GRAZE~', '#44ffcc');
+      spawnParticles(cx, cy, 14, '#44ffcc', 3);
+    } else {
+      showFeedback('+' + pts, '#ffffff');
+      spawnParticles(cx, cy, 18, `hsl(${globalHue},100%,65%)`, 4);
+    }
+
+    doubleHitNeeded = false; doubleHitDone = false;
+    // rebuild gates occasionally (new round)
+    if (score % 5 === 0) buildGates();
+
+  } else {
+    // ── MISS ──
+    const delta = angleDiff(localAngle, findNearestGateCenter());
+    const reason = delta > 0 ? 'TOO EARLY' : 'TOO LATE';
+    hearts--;
+    combo = 0; multiplier = 1;
+    dangerFlash = 1;
+    shakeAmt = 8;
+
+    showFeedback(reason, '#ff4444');
+    spawnParticles(cx, cy, 20, '#ff4444', 5);
+    updateHeartsUI();
+    updateScoreUI();
+
+    if (hearts <= 0) {
+      endGame();
+      return;
+    }
+  }
+}
+
+function findNearestGateCenter() {
+  let best = 0, bestD = Infinity;
+  const localAngle = normalizeAngle(orbitAngle - ringAngle);
+  for (const g of gates) {
+    const d = Math.abs(angleDiff(localAngle, g.center));
+    if (d < bestD) { bestD = d; best = g.center; }
+  }
+  return best;
+}
+
+// ─── Rule System ─────────────────────────────────────────────────────────────
+function advanceRule() {
+  ruleCountdown--;
+  if (ruleDuration > 0) {
+    ruleDuration--;
+    if (ruleDuration === 0) {
+      deactivateRule();
+    }
+  }
+  if (ruleCountdown <= 0) {
+    applyNextRule();
+    ruleCountdown = 4 + Math.floor(Math.random() * 4);
+  }
+  updateRuleUI();
+}
+
+function pickRule() {
+  const pool = [];
+  if (score >= 6) pool.push('double','craze');
+  if (score >= 16) pool.push('moving');
+  if (score >= 31) pool.push('reverse','magnet');
+  if (pool.length === 0) return null;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function applyNextRule() {
+  deactivateRule();
+  activeRule = pickRule();
+  if (!activeRule) return;
+  ruleDuration = 3 + Math.floor(Math.random() * 3);
+
+  if (activeRule === 'double') {
+    doubleHitNeeded = true; doubleHitDone = false;
+  } else if (activeRule === 'craze') {
+    // mark one gate as cracked
+    const available = gates.filter(g => !g.cracked && !g.crackedUsed);
+    if (available.length > 0) {
+      available[Math.floor(Math.random() * available.length)].cracked = true;
+    }
+  } else if (activeRule === 'reverse') {
+    reverseBeatsLeft = 3;
+    autoSpinDir *= -1;
+  } else if (activeRule === 'magnet') {
+    magnetActive = true;
+  } else if (activeRule === 'moving') {
+    movingGateIdx = Math.floor(Math.random() * gates.length);
+  }
+}
+
+function deactivateRule() {
+  if (activeRule === 'reverse' && reverseBeatsLeft > 0) {
+    autoSpinDir *= -1; reverseBeatsLeft = 0;
+  }
+  if (activeRule === 'magnet') magnetActive = false;
+  if (activeRule === 'moving') movingGateIdx = -1;
+  activeRule = null;
+}
+
+// ─── Perfect Pulse ────────────────────────────────────────────────────────────
+let perfectPulses = [];
+function triggerPerfectPulse() {
+  perfectPulses.push({ r: ringR, alpha: 1 });
+}
+
+// ─── Particles ────────────────────────────────────────────────────────────────
+function spawnParticles(x, y, n, color, speed) {
+  for (let i = 0; i < n; i++) {
+    const angle = Math.random() * TAU;
+    const s = (0.5 + Math.random() * 0.5) * speed;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * s,
+      vy: Math.sin(angle) * s,
+      life: 1,
+      decay: 0.025 + Math.random() * 0.035,
+      r: 2 + Math.random() * 3,
+      color,
+    });
+  }
+}
+
+// ─── Feedback Text ───────────────────────────────────────────────────────────
+let feedbackTimer = 0;
+function showFeedback(text, color) {
+  feedbackText.textContent = text;
+  feedbackText.style.color = color;
+  feedbackText.style.textShadow = `0 0 20px ${color}`;
+  feedbackText.style.opacity = '1';
+  feedbackText.style.transform = 'translateX(-50%) translateY(-50%) scale(1.2)';
+  feedbackTimer = 900;
+}
+
+// ─── UI Updates ───────────────────────────────────────────────────────────────
+function updateScoreUI() {
+  scoreVal.textContent = score;
+  comboVal.textContent = combo > 1 ? `x${multiplier} COMBO ×${combo}` : '';
+}
+function updateHeartsUI() {
+  heartsArea.innerHTML = '';
+  for (let i = 0; i < 3; i++) {
+    const h = document.createElement('div');
+    h.className = 'heart';
+    h.textContent = i < hearts ? '♥' : '♡';
+    h.style.color = i < hearts ? '#ff4477' : 'rgba(255,255,255,0.2)';
+    heartsArea.appendChild(h);
+  }
+}
+const RULE_LABELS = {
+  double:  '⚡ DOUBLE TAP',
+  craze:   '💥 CRACKED GATE',
+  reverse: '🔄 REVERSE SPIN',
+  magnet:  '🧲 MAGNET BEAT',
+  moving:  '〰 MOVING GATE',
+};
+function updateRuleUI() {
+  if (activeRule) {
+    ruleLabel.textContent = RULE_LABELS[activeRule] + (ruleDuration > 0 ? ` (${ruleDuration})` : '');
+    ruleLabel.style.display = 'block';
+  } else if (ruleCountdown <= 2) {
+    const next = pickRule();
+    ruleLabel.textContent = next ? `NEXT: ${RULE_LABELS[next]}` : '';
+    ruleLabel.style.display = next ? 'block' : 'none';
+  } else {
+    ruleLabel.textContent = '';
+    ruleLabel.style.display = 'none';
+  }
+}
+
+// ─── Game Over ────────────────────────────────────────────────────────────────
+function endGame() {
+  state = 'gameover';
+  best = loadBest();
+  if (score > best) { best = score; saveBest(best); }
+
+  overlayTitle.textContent = 'GAME OVER';
+  overlaySubtitle.style.display = 'none';
+  overlayScore.textContent = score;
+  overlayBest.textContent = `BEST: ${best}`;
+  overlayScore.style.display = 'block';
+  overlayBest.style.display = 'block';
+  overlayBtn.textContent = 'TAP TO RETRY';
+  overlay.classList.remove('hidden');
+
+  shakeAmt = 16;
+}
+
+// ─── Main Loop ───────────────────────────────────────────────────────────────
+let lastTime = null;
+
+function loop(ts) {
+  if (state !== 'playing') return;
+  if (!lastTime) lastTime = ts;
+  const dt = Math.min(ts - lastTime, 50);
+  lastTime = ts;
+
+  update(dt);
+  render(dt);
+
+  requestAnimationFrame(loop);
+}
+
+function update(dt) {
+  // Background hue
+  globalHue = (200 + score * 1.5) % 360;
+  bgHue += 0.02 * dt;
+
+  // Ring auto-rotation
+  const spinSpeed = AUTO_SPIN_SPEEDS[Math.min(tier, AUTO_SPIN_SPEEDS.length - 1)];
+  ringAngle = normalizeAngle(ringAngle + (spinSpeed * Math.PI / 180) * (dt / 1000) * autoSpinDir);
+
+  // Moving gate oscillation
+  if (movingGateIdx >= 0 && movingGateIdx < gates.length) {
+    movingGatePhase += dt * 0.002;
+    gates[movingGateIdx].center = normalizeAngle(
+      gates[movingGateIdx].center + Math.sin(movingGatePhase) * 0.008
+    );
+  }
+
+  // Orbiter
+  checkCheckpoint(dt);
+
+  // Shake
+  if (shakeAmt > 0.5) {
+    shakeDX = (Math.random() - 0.5) * shakeAmt * 2;
+    shakeDY = (Math.random() - 0.5) * shakeAmt * 2;
+    shakeAmt *= shakeDec;
+  } else { shakeAmt = 0; shakeDX = 0; shakeDY = 0; }
+
+  // Particles
+  for (const p of particles) {
+    p.x += p.vx; p.y += p.vy;
+    p.vx *= 0.93; p.vy *= 0.93;
+    p.life -= p.decay;
+  }
+  particles = particles.filter(p => p.life > 0);
+
+  // Perfect pulses
+  for (const pp of perfectPulses) { pp.r += 3; pp.alpha -= 0.025; }
+  perfectPulses = perfectPulses.filter(pp => pp.alpha > 0);
+
+  // Danger flash
+  if (dangerFlash > 0) dangerFlash -= 0.04;
+
+  // Feedback fade
+  if (feedbackTimer > 0) {
+    feedbackTimer -= dt;
+    if (feedbackTimer <= 0) {
+      feedbackText.style.opacity = '0';
+      feedbackText.style.transform = 'translateX(-50%) translateY(-60%) scale(0.9)';
+    }
+  }
+
+  // Tier update
+  tier = getTier();
+}
+
+// ─── Render ──────────────────────────────────────────────────────────────────
+function render(dt) {
+  ctx.save();
+  ctx.translate(shakeDX, shakeDY);
+
+  // Background
+  const bgG = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H));
+  const h1 = (globalHue + 200) % 360;
+  const h2 = (globalHue + 240) % 360;
+  bgG.addColorStop(0, `hsl(${h1},30%,8%)`);
+  bgG.addColorStop(1, `hsl(${h2},40%,4%)`);
+  ctx.fillStyle = bgG;
+  ctx.fillRect(0, 0, W, H);
+
+  // Danger flash overlay
+  if (dangerFlash > 0) {
+    ctx.fillStyle = `rgba(255,30,30,${dangerFlash * 0.35})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Perfect pulses
+  for (const pp of perfectPulses) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, pp.r, 0, TAU);
+    ctx.strokeStyle = `hsla(${globalHue},100%,70%,${pp.alpha})`;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+
+  // Draw ring base
+  drawRing();
+
+  // Draw orbiter trail + orbiter
+  drawOrbiter();
+
+  // Draw particles
+  for (const p of particles) {
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+}
+
+// Ring draw positions
+const RING_THICKNESS = 22;
+const GATE_THICKNESS = 28;
+
+function drawRing() {
+  // Danger ring base
+  ctx.beginPath();
+  ctx.arc(cx, cy, ringR, 0, TAU);
+  ctx.strokeStyle = `hsl(${(globalHue + 180) % 360},60%,25%)`;
+  ctx.lineWidth = RING_THICKNESS;
+  ctx.stroke();
+
+  // Gates (safe zones)
+  for (let i = 0; i < gates.length; i++) {
+    const g = gates[i];
+    if (g.crackedUsed) continue;
+
+    const worldCenter = normalizeAngle(g.center + ringAngle);
+    const hw = g.halfWidth;
+    const startA = worldCenter - hw;
+    const endA = worldCenter + hw;
+
+    // Gate arc
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringR, startA, endA);
+    let gateColor;
+    if (g.cracked) {
+      gateColor = `hsl(30,100%,55%)`; // orange for cracked
+    } else if (i === movingGateIdx) {
+      gateColor = `hsl(${globalHue},100%,65%)`;
+    } else {
+      gateColor = `hsl(${(globalHue + 60) % 360},90%,60%)`;
+    }
+    ctx.strokeStyle = gateColor;
+    ctx.lineWidth = GATE_THICKNESS;
+    ctx.stroke();
+
+    // Gate glow
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringR, startA, endA);
+    ctx.strokeStyle = gateColor.replace(')', ',0.3)').replace('hsl(', 'hsla(');
+    ctx.lineWidth = GATE_THICKNESS + 10;
+    ctx.stroke();
+
+    // Cracked gate crack line
+    if (g.cracked) {
+      const midA = worldCenter;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(midA) * (ringR - GATE_THICKNESS/2 - 2), cy + Math.sin(midA) * (ringR - GATE_THICKNESS/2 - 2));
+      ctx.lineTo(cx + Math.cos(midA) * (ringR + GATE_THICKNESS/2 + 2), cy + Math.sin(midA) * (ringR + GATE_THICKNESS/2 + 2));
+      ctx.strokeStyle = 'rgba(255,100,0,0.7)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  // Multiplier rim light
+  if (multiplier > 1) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringR, 0, TAU);
+    ctx.strokeStyle = `hsla(${globalHue},100%,60%,${Math.min((multiplier - 1) * 0.08, 0.5)})`;
+    ctx.lineWidth = RING_THICKNESS + 14;
+    ctx.stroke();
+  }
+
+  // Checkpoint marker (top)
+  const cpX = cx + Math.cos(CHECKPOINT_ANGLE) * ringR;
+  const cpY = cy + Math.sin(CHECKPOINT_ANGLE) * ringR;
+  ctx.beginPath();
+  ctx.arc(cpX, cpY, 10, 0, TAU);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cpX, cpY, 14, 0, TAU);
+  ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Checkpoint label
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = 'bold 11px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('CHECK', cpX, cpY - 22);
+}
+
+// Orbiter trail
+const TRAIL_LEN = 18;
+let orbitTrail = [];
+
+function drawOrbiter() {
+  const ox = cx + Math.cos(orbitAngle) * ringR;
+  const oy = cy + Math.sin(orbitAngle) * ringR;
+
+  orbitTrail.push({ x: ox, y: oy });
+  if (orbitTrail.length > TRAIL_LEN) orbitTrail.shift();
+
+  // Trail
+  for (let i = 0; i < orbitTrail.length; i++) {
+    const t = i / orbitTrail.length;
+    const tr = orbitTrail[i];
+    ctx.beginPath();
+    ctx.arc(tr.x, tr.y, 4 * t, 0, TAU);
+    ctx.fillStyle = `hsla(${globalHue},100%,70%,${t * 0.5})`;
+    ctx.fill();
+  }
+
+  // Orbiter dot
+  ctx.beginPath();
+  ctx.arc(ox, oy, 10, 0, TAU);
+  const orbG = ctx.createRadialGradient(ox, oy, 0, ox, oy, 10);
+  orbG.addColorStop(0, '#ffffff');
+  orbG.addColorStop(0.5, `hsl(${globalHue},100%,70%)`);
+  orbG.addColorStop(1, `hsl(${globalHue},80%,40%)`);
+  ctx.fillStyle = orbG;
+  ctx.fill();
+
+  // Glow
+  ctx.beginPath();
+  ctx.arc(ox, oy, 16, 0, TAU);
+  ctx.fillStyle = `hsla(${globalHue},100%,70%,0.25)`;
+  ctx.fill();
+}
+
+// ─── Math Helpers ─────────────────────────────────────────────────────────────
+function normalizeAngle(a) {
+  a = a % TAU;
+  if (a < 0) a += TAU;
+  return a;
+}
+function angleDiff(a, b) {
+  // signed difference: a - b, range [-PI, PI]
+  let d = normalizeAngle(a) - normalizeAngle(b);
+  if (d > Math.PI) d -= TAU;
+  if (d < -Math.PI) d += TAU;
+  return d;
+}
+
+// ─── Start Screen Setup ───────────────────────────────────────────────────────
+(function initStartScreen() {
+  best = loadBest();
+  overlayTitle.textContent = 'CIRCLE FLUX';
+  overlaySubtitle.textContent = 'Tap to snap the ring.\nKeep the orbiter inside the gates!';
+  overlaySubtitle.style.display = 'block';
+  overlayScore.style.display = 'none';
+  overlayBest.style.display = 'none';
+  overlayBtn.textContent = 'TAP TO START';
+  overlay.classList.remove('hidden');
+
+  // Idle animation on start screen
+  let idleAngle = 0;
+  function idleLoop(ts) {
+    if (state !== 'start') return;
+    idleAngle += 0.008;
+    ctx.clearRect(0, 0, W, H);
+
+    const bgG = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.max(W, H));
+    bgG.addColorStop(0, 'hsl(220,30%,8%)');
+    bgG.addColorStop(1, 'hsl(260,40%,4%)');
+    ctx.fillStyle = bgG;
+    ctx.fillRect(0, 0, W, H);
+
+    // Demo ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, ringR || 120, 0, TAU);
+    ctx.strokeStyle = 'hsl(200,40%,20%)';
+    ctx.lineWidth = 22;
+    ctx.stroke();
+
+    const demoGates = [0, TAU/3, TAU*2/3];
+    for (const gc of demoGates) {
+      const wc = gc + idleAngle;
+      ctx.beginPath();
+      ctx.arc(cx, cy, ringR || 120, wc - 0.5, wc + 0.5);
+      ctx.strokeStyle = 'hsl(160,80%,50%)';
+      ctx.lineWidth = 28;
+      ctx.stroke();
+    }
+
+    const ox = cx + Math.cos(idleAngle * 2) * (ringR || 120);
+    const oy = cy + Math.sin(idleAngle * 2) * (ringR || 120);
+    ctx.beginPath();
+    ctx.arc(ox, oy, 10, 0, TAU);
+    ctx.fillStyle = 'hsl(200,100%,70%)';
+    ctx.fill();
+
+    requestAnimationFrame(idleLoop);
+  }
+  requestAnimationFrame(idleLoop);
+})();
+
+})();
+</script>
+</body>
+</html>
